@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ရက်အလိုက် အချက်အလက် တင်သွင်းရန်</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Pyidaungsu', 'Myanmar Text', sans-serif; }
+    body { background-color: #f3f6f4; margin: 0; padding: 20px; color: #222; }
+    .container { max-width: 520px; margin: 0 auto; background: #fff; padding: 25px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); border-top: 5px solid #1b5e20; }
+    h2 { margin-top: 0; color: #1b5e20; text-align: center; font-size: 20px; }
+    .form-group { margin-bottom: 15px; }
+    .roll-row { display: flex; gap: 12px; margin-bottom: 15px; }
+    .roll-row .form-group { flex: 1; margin-bottom: 0; }
+    label { display: block; margin-bottom: 6px; font-weight: bold; font-size: 14px; color: #333; }
+    input[type="text"], input[type="date"] {
+      width: 100%; padding: 10px 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px;
+    }
+    input:focus { outline: none; border-color: #1b5e20; box-shadow: 0 0 0 2px rgba(27,94,32,0.15); }
+    input.invalid { border-color: #c62828; background-color: #fff8f8; }
+    .sticky-box { background-color: #edf5ee; padding: 12px; border-radius: 6px; margin-bottom: 18px; border: 1px solid #c8e6c9; }
+    .hint { font-size: 12px; color: #555; margin-top: 4px; }
+    .quota-badge {
+      display: none; margin-top: 6px; padding: 6px 10px; border-radius: 5px;
+      font-size: 13px; font-weight: bold; background-color: #e8f5e9; color: #1b5e20; border: 1px solid #a5d6a7;
+    }
+    .quota-badge.low { background-color: #fff8e1; color: #e65100; border-color: #ffcc80; }
+    .date-error { font-size: 13px; color: #c62828; font-weight: bold; margin-top: 6px; display: none; }
+    button {
+      width: 100%; padding: 12px; background-color: #1b5e20; color: #fff; border: none;
+      border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; transition: background 0.2s;
+    }
+    button:hover { background-color: #144718; }
+    button:disabled { background-color: #9e9e9e; cursor: not-allowed; }
+    .status { margin-top: 15px; padding: 10px; border-radius: 6px; text-align: center; font-size: 14px; display: none; }
+    .status.success { background-color: #e8f5e9; color: #1b5e20; border: 1px solid #a5d6a7; display: block; }
+    .status.error { background-color: #ffebee; color: #c62828; border: 1px solid #ef9a9a; display: block; }
+    .status.warning { background-color: #fff8e1; color: #e65100; border: 1px solid #ffcc80; display: block; font-weight: bold; }
+    .history-section { margin-top: 25px; border-top: 1px solid #ddd; padding-top: 15px; display: none; }
+    .history-section h3 { font-size: 15px; color: #333; margin-top: 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border: 1px solid #ddd; padding: 6px 8px; text-align: left; }
+    th { background-color: #f5f5f5; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h2>ရက်အလိုက် စာရင်းတင်သွင်းရန်</h2>
+  
+  <form id="entryForm">
+    <!-- Submit လုပ်တိုင်း မပျောက်ဘဲ ကျန်နေမည့် အပိုင်း -->
+    <div class="sticky-box">
+      <div class="form-group">
+        <label for="selectedDate">ရက်စွဲ ရွေးချယ်ရန် (မနက်ဖြန်မှစ၍ ရုံးဖွင့်ရက်များသာ)</label>
+        <input type="date" id="selectedDate" name="date" required>
+        <div class="hint" id="dateRangeHint">ရုံးပိတ်ရက်နှင့် လက်ကျန်ဦးရေ ချိတ်ဆက်နေပါသည်...</div>
+        <div class="quota-badge" id="quotaBadge"></div>
+        <div class="date-error" id="dateError"></div>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 0;">
+        <label for="submitter">တင်သွင်းသူအမည်</label>
+        <input type="text" id="submitter" name="submitter" placeholder="ဥပမာ - ဦးမောင်မောင်" required>
+        <div class="hint" id="submitterHint"></div>
+      </div>
+    </div>
+
+    <!-- ခုံအမှတ် (အက္ခရာ) နှင့် (ဂဏန်း) ၂ ကွက်ခွဲထည့်ရန် -->
+    <div class="roll-row">
+      <div class="form-group">
+        <label for="rollAlpha">ခုံအမှတ် (အက္ခရာ)</label>
+        <input type="text" id="rollAlpha" name="rollAlpha" placeholder="ဥပမာ - မတ" required>
+      </div>
+      <div class="form-group">
+        <label for="rollDigit">ခုံအမှတ် (ဂဏန်း)</label>
+        <input type="text" id="rollDigit" name="rollDigit" placeholder="ဥပမာ - ၁၀၂၅" required>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="name">အမည်</label>
+      <input type="text" id="name" name="name" placeholder="ကျောင်းသား/သူ အမည်" required>
+    </div>
+
+    <div class="form-group">
+      <label for="year">ခုနှစ်</label>
+      <input type="text" id="year" name="year" placeholder="ဥပမာ - ၂၀၂၆" required>
+    </div>
+
+    <button type="submit" id="submitBtn" disabled>စာရင်းတင်သွင်းမည်</button>
+    <div id="statusMsg" class="status"></div>
+  </form>
+
+  <!-- ယခုတင်သွင်းပြီးစာရင်း ဇယား -->
+  <div class="history-section" id="historySection">
+    <h3>ယခုတင်သွင်းပြီးစာရင်း (<span id="entryCount">0</span>)</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>ရက်စွဲ</th>
+          <th>ခုံအမှတ်</th>
+          <th>အမည်</th>
+          <th>ခုနှစ်</th>
+        </tr>
+      </thead>
+      <tbody id="historyBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyOFJ-506LSTbfRne9BIBWDxXIfuYA0uKzmzNMDkIdBin2kGK7p0DFgI4XtqeNndAH3/exec";
+
+  const dateInput = document.getElementById("selectedDate");
+  const dateRangeHint = document.getElementById("dateRangeHint");
+  const submitterHint = document.getElementById("submitterHint");
+  const quotaBadge = document.getElementById("quotaBadge");
+  const dateError = document.getElementById("dateError");
+  const form = document.getElementById("entryForm");
+  const submitBtn = document.getElementById("submitBtn");
+  const statusMsg = document.getElementById("statusMsg");
+  const historySection = document.getElementById("historySection");
+  const historyBody = document.getElementById("historyBody");
+  const entryCount = document.getElementById("entryCount");
+
+  let count = 0;
+  let holidayMap = {};
+  let dateCounts = {};
+  let dailyQuota = 50;
+  let maxPerSubmitter = 3;
+
+  function formatDateYMD(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function parseLocalDate(ymd) {
+    const [y, m, d] = ymd.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  // မနက်ဖြန် (today + 1) မှစ၍ နောက် ၇ ရက် (today + 7) အတွင်းသာ သတ်မှတ်ခြင်း
+  const today = new Date();
+  const todayStr = formatDateYMD(today);
+
+  const minDate = new Date(today);
+  minDate.setDate(today.getDate() + 1);
+
+  const maxDate = new Date(today);
+  maxDate.setDate(today.getDate() + 7);
+
+  const minStr = formatDateYMD(minDate);
+  const maxStr = formatDateYMD(maxDate);
+
+  dateInput.min = minStr;
+  dateInput.max = maxStr;
+
+  function checkBlockedDate(ymd) {
+    if (!ymd) return { blocked: true, reason: "ရက်စွဲ ရွေးချယ်ပေးပါ။" };
+
+    if (ymd <= todayStr) {
+      return { blocked: true, reason: "လက်ရှိနေ့နှင့် ပြီးခဲ့သောရက်များအတွက် တင်သွင်းခွင့်မရှိပါ။ မနက်ဖြန်မှစ၍ ရွေးချယ်ပေးပါ။" };
+    }
+
+    const dateObj = parseLocalDate(ymd);
+    const dayOfWeek = dateObj.getDay(); // 0 = တနင်္ဂနွေ, 6 = စနေ
+
+    if (dayOfWeek === 0 || dayOfWeek === 6) {
+      return { blocked: true, reason: "စနေ၊ တနင်္ဂနွေ ရုံးပိတ်ရက်ဖြစ်ပါသဖြင့် တင်သွင်းခွင့်မရှိပါ။" };
+    }
+    if (holidayMap[ymd]) {
+      return { blocked: true, reason: `ရုံးပိတ်ရက် (${holidayMap[ymd]}) ဖြစ်ပါသဖြင့် တင်သွင်းခွင့်မရှိပါ။` };
+    }
+
+    const used = dateCounts[ymd] || 0;
+    if (used >= dailyQuota) {
+      return { blocked: true, reason: `ဤရက်အတွက် သတ်မှတ်လူဦးရေ (${dailyQuota} ဦး) ပြည့်သွားပြီဖြစ်ပါသဖြင့် အခြားရက်ကို ရွေးချယ်ပေးပါ။` };
+    }
+
+    return { blocked: false, reason: "", used: used, remaining: dailyQuota - used };
+  }
+
+  function setInitialValidDate() {
+    let defaultDate = new Date(minDate);
+    for (let i = 0; i < 7; i++) {
+      const checkStr = formatDateYMD(defaultDate);
+      if (!checkBlockedDate(checkStr).blocked) {
+        dateInput.value = checkStr;
+        break;
+      }
+      defaultDate.setDate(defaultDate.getDate() + 1);
+    }
+    validateSelectedDate();
+  }
+
+  function validateSelectedDate() {
+    const check = checkBlockedDate(dateInput.value);
+    if (check.blocked) {
+      dateInput.classList.add("invalid");
+      dateError.textContent = check.reason;
+      dateError.style.display = "block";
+      quotaBadge.style.display = "none";
+      submitBtn.disabled = true;
+      return false;
+    } else {
+      dateInput.classList.remove("invalid");
+      dateError.style.display = "none";
+      quotaBadge.style.display = "block";
+      quotaBadge.textContent = `ဤရက်အတွက် လက်ကျန်ဦးရေ: ${check.remaining} / ${dailyQuota} ဦး (တင်ပြီး: ${check.used} ဦး)`;
+      quotaBadge.className = check.remaining <= 5 ? "quota-badge low" : "quota-badge";
+      submitBtn.disabled = false;
+      return true;
+    }
+  }
+
+  async function loadServerData() {
+    try {
+      const res = await fetch(SCRIPT_URL);
+      const data = await res.json();
+      if (data.status === "success") {
+        if (Array.isArray(data.holidays)) {
+          data.holidays.forEach(item => { holidayMap[item.date] = item.name; });
+        }
+        if (typeof data.dailyQuota === "number") {
+          dailyQuota = data.dailyQuota;
+        }
+        if (typeof data.maxPerSubmitter === "number") {
+          maxPerSubmitter = data.maxPerSubmitter;
+        }
+        if (data.counts && typeof data.counts === "object") {
+          dateCounts = data.counts;
+        }
+      }
+    } catch (err) {
+      console.error("Server data fetch error:", err);
+    } finally {
+      dateRangeHint.textContent = `ရွေးချယ်နိုင်သည့်ကာလ: ${minStr} မှ ${maxStr} အတွင်း (တစ်ရက်လျှင် အများဆုံး ${dailyQuota} ဦး)`;
+      submitterHint.textContent = `တင်သွင်းသူတစ်ဦးလျှင် တစ်ရက်အများဆုံး (${maxPerSubmitter}) ကြိမ်သာ တင်သွင်းနိုင်ပါသည်။`;
+      setInitialValidDate();
+    }
+  }
+
+  dateInput.addEventListener("change", validateSelectedDate);
+  loadServerData();
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!validateSelectedDate()) return;
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "စစ်ဆေးပြီး ပေးပို့နေပါသည်...";
+    statusMsg.style.display = "none";
+
+    const payload = {
+      date: dateInput.value,
+      rollAlpha: document.getElementById("rollAlpha").value.trim(),
+      rollDigit: document.getElementById("rollDigit").value.trim(),
+      name: document.getElementById("name").value.trim(),
+      year: document.getElementById("year").value.trim(),
+      submitter: document.getElementById("submitter").value.trim()
+    };
+
+    try {
+      const response = await fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+
+      const result = await response.json();
+
+      if (result.status === "success") {
+        const fullRoll = `${payload.rollAlpha}-${payload.rollDigit}`;
+        statusMsg.className = "status success";
+        statusMsg.textContent = `✓ ${payload.date} အတွက် (${fullRoll} - ${payload.name}) ကို သိမ်းဆည်းပြီးပါပြီ။`;
+
+        dateCounts[payload.date] = result.count || ((dateCounts[payload.date] || 0) + 1);
+
+        count++;
+        entryCount.textContent = count;
+        historySection.style.display = "block";
+        const row = document.createElement("tr");
+        row.innerHTML = `<td>${payload.date}</td><td>${fullRoll}</td><td>${payload.name}</td><td>${payload.year}</td>`;
+        historyBody.prepend(row);
+
+        document.getElementById("rollAlpha").value = "";
+        document.getElementById("rollDigit").value = "";
+        document.getElementById("name").value = "";
+        document.getElementById("year").value = "";
+        document.getElementById("rollAlpha").focus();
+      } else if (result.status === "duplicate" || result.status === "limit") {
+        statusMsg.className = "status warning";
+        statusMsg.textContent = "⚠ " + result.message;
+      } else if (result.status === "full") {
+        dateCounts[payload.date] = result.count || dailyQuota;
+        statusMsg.className = "status warning";
+        statusMsg.textContent = "⚠ " + result.message;
+      } else {
+        throw new Error(result.message || "Error");
+      }
+    } catch (err) {
+      statusMsg.className = "status error";
+      statusMsg.textContent = "ပေးပို့ရာတွင် အမှားအယွင်းဖြစ်ပွားပါသည် — " + err.message;
+    } finally {
+      submitBtn.textContent = "စာရင်းတင်သွင်းမည်";
+      validateSelectedDate();
+    }
+  });
+</script>
+
+</body>
+</html>
